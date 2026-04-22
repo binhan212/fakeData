@@ -22,6 +22,36 @@ body {
   font-size: 0.75rem;
 }
 
+.tabs {
+  display: inline-flex;
+  gap: 0.5rem;
+  background: rgba(8, 19, 31, 0.72);
+  border: 1px solid #1e3550;
+  border-radius: 999px;
+  padding: 0.35rem;
+}
+
+.tab-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: #8db3db;
+  border-radius: 999px;
+  padding: 0.5rem 0.95rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  transition: all 150ms ease;
+}
+
+.tab-btn:hover {
+  color: #dcefff;
+}
+
+.tab-btn.active {
+  background: linear-gradient(180deg, #233d5b, #1b3048);
+  border-color: #2f5278;
+  color: #e8f4ff;
+}
+
 .input-label {
   font-size: 0.75rem;
   color: #8db3db;
@@ -128,6 +158,11 @@ body {
 
 .hl {
   color: #ff7575;
+  font-weight: 700;
+}
+
+.hl-hot {
+  color: #ff5252;
   font-weight: 700;
 }
 

@@ -40,10 +40,17 @@
   <main class="max-w-7xl mx-auto px-4 py-6 md:px-8 md:py-10">
     <header class="mb-6 md:mb-10">
       <h1 class="font-display text-5xl md:text-7xl tracking-wider leading-none">Fake iPerf</h1>
-      <p class="text-dim mt-2 max-w-3xl">Nhập data từ excel hoặc random theo khoảng.</p>
+      <p class="text-dim mt-2 max-w-3xl">Nhập data từ excel hoặc random theo khoảng, hoặc tạo màn ping giống ảnh mẫu.</p>
     </header>
 
-    <section class="grid gap-6 xl:grid-cols-[420px,1fr] items-start">
+    <div class="tabs mb-6" role="tablist" aria-label="Chọn màn hình">
+      <button id="tabBtnIperf" class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="iperf">Fake iPerf</button>
+      <button id="tabBtnPing" class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="ping">Bài 1</button>
+      <button id="tabBtnBai2" class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="bai2">Bài 2</button>
+      <button id="tabBtnBai3" class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="bai3">Bài 3</button>
+    </div>
+
+    <section id="tabPanelIperf" class="grid gap-6 xl:grid-cols-[420px,1fr] items-start" role="tabpanel" aria-labelledby="tabBtnIperf">
       <aside class="panel p-4 md:p-5">
         <h2 class="section-title">1) Nguồn dữ liệu</h2>
         <div class="space-y-3 mt-3">
@@ -98,7 +105,7 @@
 
           <div class="grid grid-cols-2 gap-2">
             <input id="jitterMin" type="number" step="0.001" value="0.120" class="input" />
-            <input id="jitterMax" type="number" scopy-fabtep="0.001" value="0.400" class="input" />
+            <input id="jitterMax" type="number" step="0.001" value="0.400" class="input" />
           </div>
           <p class="range-hint">Jitter ms: min | max</p>
         </div>
@@ -121,7 +128,7 @@
         </div>
 
         <article class="terminal-wrap panel p-3 md:p-4">
-          <button id="btnCopyImage" class="copy-fab" type="button">Copy Ảnh</button>
+          <button class="copy-fab js-copy-image" type="button" data-copy-target="terminalView" data-copy-name="iperf-row">Copy Ảnh</button>
           <pre id="terminalView" class="terminal">Đang chờ dữ liệu...</pre>
         </article>
 
@@ -134,6 +141,254 @@
             </table>
           </div>
         </div>
+      </section>
+    </section>
+
+    <section id="tabPanelPing" class="hidden grid gap-6 xl:grid-cols-[420px,1fr] items-start" role="tabpanel" aria-labelledby="tabBtnPing">
+      <aside class="panel p-4 md:p-5">
+        <h2 class="section-title">Ping config theo ảnh</h2>
+        <div class="space-y-3 mt-3">
+          <div>
+            <label class="input-label">IP trả lời cố định</label>
+            <input id="pingReplyIp" type="text" value="10.88.0.5" class="input" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="input-label">Số dòng</label>
+              <input id="pingRowsCount" type="number" min="1" max="500" value="8" class="input" />
+            </div>
+            <div>
+              <label class="input-label">Số gói (Packets)</label>
+              <input id="pingPackets" type="number" min="1" max="3000" value="10" class="input" />
+            </div>
+            <div class="col-span-2">
+              <label class="input-label">Bytes</label>
+              <input id="pingBytes" type="number" min="1" value="1500" class="input" />
+            </div>
+          </div>
+
+          <div>
+            <label class="input-label">TTL</label>
+            <input id="pingTtl" type="number" min="1" max="255" value="126" class="input" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="input-label">Time min/max thực tế (ms)</label>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="pingTimeMin" type="number" min="0" value="1" class="input" />
+                <input id="pingTimeMax" type="number" min="0" value="2" class="input" />
+              </div>
+            </div>
+            <div>
+              <label class="input-label">Maximum/Average</label>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="pingSummaryMax" type="number" min="0" value="2" class="input" />
+                <input id="pingSummaryAverage" type="number" min="0" value="1" class="input" />
+              </div>
+            </div>
+          </div>
+          <p class="text-[11px] text-dim">2 ô trên lần lượt là Maximum và Average trong dòng tổng kết.</p>
+
+          <button id="btnGeneratePing" class="btn w-full">Generate Ping</button>
+        </div>
+      </aside>
+
+      <section class="space-y-4">
+        <div class="panel p-4 md:p-5">
+          <div class="flex flex-wrap gap-2 mb-3">
+            <button id="btnPingPrev" class="btn btn-muted">Prev</button>
+            <button id="btnPingNext" class="btn btn-muted">Next</button>
+          </div>
+          <div class="mt-1 text-sm text-dim" id="pingStatusText">Đang chờ dữ liệu ping.</div>
+        </div>
+
+        <article class="terminal-wrap panel p-3 md:p-4">
+          <button class="copy-fab js-copy-image" type="button" data-copy-target="pingTerminalView" data-copy-name="ping-screen">Copy Ảnh</button>
+          <pre id="pingTerminalView" class="terminal">Đang chờ dữ liệu...</pre>
+        </article>
+      </section>
+    </section>
+
+    <section id="tabPanelBai2" class="hidden grid gap-6 xl:grid-cols-[420px,1fr] items-start" role="tabpanel" aria-labelledby="tabBtnBai2">
+      <aside class="panel p-4 md:p-5">
+        <h2 class="section-title">Bài 2 theo ảnh iperf</h2>
+        <div class="space-y-3 mt-3">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="input-label">Số dòng</label>
+              <input id="bai2RowsCount" type="number" min="1" max="500" value="8" class="input" />
+            </div>
+            <div>
+              <label class="input-label">Target IP (nhập tay)</label>
+              <input id="bai2TargetIp" type="text" value="10.88.0.5" class="input" />
+            </div>
+          </div>
+
+          <div>
+            <label class="input-label">Local IP (nhập tay)</label>
+            <input id="bai2LocalIp" type="text" value="192.168.4.251" class="input" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="input-label">Duration (sec)</label>
+              <input id="bai2DurationSec" type="number" min="1" value="10" class="input" />
+            </div>
+            <div>
+              <label class="input-label">Interval (sec)</label>
+              <input id="bai2IntervalSec" type="number" min="1" value="1" class="input" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="input-label">Transfer/interval min-max (random)</label>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="bai2TransferMin" type="number" step="0.1" value="36.8" class="input" />
+                <input id="bai2TransferMax" type="number" step="0.1" value="37.6" class="input" />
+              </div>
+            </div>
+            <div>
+              <label class="input-label">Bandwidth min-max (random)</label>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="bai2BwMin" type="number" step="1" value="307" class="input" />
+                <input id="bai2BwMax" type="number" step="1" value="315" class="input" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="input-label">Summary sender (nhập tay)</label>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="bai2SenderTransfer" type="number" step="1" value="373" class="input" />
+              <input id="bai2SenderBw" type="number" step="1" value="313" class="input" />
+            </div>
+          </div>
+
+          <div>
+            <label class="input-label">Summary receiver (nhập tay)</label>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="bai2ReceiverTransfer" type="number" step="1" value="373" class="input" />
+              <input id="bai2ReceiverBw" type="number" step="1" value="313" class="input" />
+            </div>
+          </div>
+
+          <button id="btnGenerateBai2" class="btn w-full">Generate Bài 2</button>
+        </div>
+      </aside>
+
+      <section class="space-y-4">
+        <div class="panel p-4 md:p-5">
+          <div class="flex flex-wrap gap-2 mb-3">
+            <button id="btnBai2Prev" class="btn btn-muted">Prev</button>
+            <button id="btnBai2Next" class="btn btn-muted">Next</button>
+          </div>
+          <div class="mt-1 text-sm text-dim" id="bai2StatusText">Đang chờ dữ liệu Bài 2.</div>
+        </div>
+
+        <article class="terminal-wrap panel p-3 md:p-4">
+          <button class="copy-fab js-copy-image" type="button" data-copy-target="bai2TerminalView" data-copy-name="bai2-screen">Copy Ảnh</button>
+          <pre id="bai2TerminalView" class="terminal">Đang chờ dữ liệu...</pre>
+        </article>
+      </section>
+    </section>
+
+    <section id="tabPanelBai3" class="hidden grid gap-6 xl:grid-cols-[420px,1fr] items-start" role="tabpanel" aria-labelledby="tabBtnBai3">
+      <aside class="panel p-4 md:p-5">
+        <h2 class="section-title">Bài 3 theo ảnh iperf udp</h2>
+        <div class="space-y-3 mt-3">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="input-label">Số dòng</label>
+              <input id="bai3RowsCount" type="number" min="1" max="500" value="8" class="input" />
+            </div>
+            <div>
+              <label class="input-label">Target IP</label>
+              <input id="bai3TargetIp" type="text" value="10.88.0.5" class="input" />
+            </div>
+          </div>
+
+          <div>
+            <label class="input-label">Local IP (bôi đỏ)</label>
+            <input id="bai3LocalIp" type="text" value="192.168.4.251" class="input" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="input-label">Duration (sec)</label>
+              <input id="bai3DurationSec" type="number" min="1" value="60" class="input" />
+            </div>
+            <div>
+              <label class="input-label">Interval (sec)</label>
+              <input id="bai3IntervalSec" type="number" min="1" value="10" class="input" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="input-label">Transfer/interval min-max (random)</label>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="bai3TransferMin" type="number" step="0.01" value="1.23" class="input" />
+                <input id="bai3TransferMax" type="number" step="0.01" value="1.26" class="input" />
+              </div>
+            </div>
+            <div>
+              <label class="input-label">Bandwidth min-max (random)</label>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="bai3BwMin" type="number" step="0.01" value="1.04" class="input" />
+                <input id="bai3BwMax" type="number" step="0.01" value="1.06" class="input" />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="input-label">Total Datagrams min-max (random)</label>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="bai3DgMin" type="number" min="1" value="158" class="input" />
+                <input id="bai3DgMax" type="number" min="1" value="162" class="input" />
+              </div>
+            </div>
+            <div>
+              <label class="input-label">Summary Transfer/BW/Jitter (nhập tay)</label>
+              <div class="grid grid-cols-3 gap-2">
+                <input id="bai3SummaryTransfer" type="number" step="0.01" value="7.50" class="input" />
+                <input id="bai3SummaryBw" type="number" step="0.01" value="1.05" class="input" />
+                <input id="bai3SummaryJitter" type="number" step="0.001" value="0.399" class="input" />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="input-label">Lost Datagrams</label>
+              <input id="bai3LostDatagrams" type="number" min="0" value="0" class="input" />
+            </div>
+            <div>
+              <label class="input-label">Sent Datagrams</label>
+              <input id="bai3SentDatagrams" type="number" min="1" value="959" class="input" />
+            </div>
+          </div>
+
+          <button id="btnGenerateBai3" class="btn w-full">Generate Bài 3</button>
+        </div>
+      </aside>
+
+      <section class="space-y-4">
+        <div class="panel p-4 md:p-5">
+          <div class="flex flex-wrap gap-2 mb-3">
+            <button id="btnBai3Prev" class="btn btn-muted">Prev</button>
+            <button id="btnBai3Next" class="btn btn-muted">Next</button>
+          </div>
+          <div class="mt-1 text-sm text-dim" id="bai3StatusText">Đang chờ dữ liệu Bài 3.</div>
+        </div>
+
+        <article class="terminal-wrap panel p-3 md:p-4">
+          <button class="copy-fab js-copy-image" type="button" data-copy-target="bai3TerminalView" data-copy-name="bai3-screen">Copy Ảnh</button>
+          <pre id="bai3TerminalView" class="terminal">Đang chờ dữ liệu...</pre>
+        </article>
       </section>
     </section>
   </main>

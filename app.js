@@ -2,12 +2,33 @@ const excelFile = document.getElementById("excelFile");
 const terminalView = document.getElementById("terminalView");
 const statusText = document.getElementById("statusText");
 const dataTable = document.getElementById("dataTable");
-const btnCopyImage = document.getElementById("btnCopyImage");
+const pingTerminalView = document.getElementById("pingTerminalView");
+const pingStatusText = document.getElementById("pingStatusText");
+const bai2TerminalView = document.getElementById("bai2TerminalView");
+const bai2StatusText = document.getElementById("bai2StatusText");
+const bai3TerminalView = document.getElementById("bai3TerminalView");
+const bai3StatusText = document.getElementById("bai3StatusText");
+
+const tabBtnIperf = document.getElementById("tabBtnIperf");
+const tabBtnPing = document.getElementById("tabBtnPing");
+const tabBtnBai2 = document.getElementById("tabBtnBai2");
+const tabBtnBai3 = document.getElementById("tabBtnBai3");
+const tabPanelIperf = document.getElementById("tabPanelIperf");
+const tabPanelPing = document.getElementById("tabPanelPing");
+const tabPanelBai2 = document.getElementById("tabPanelBai2");
+const tabPanelBai3 = document.getElementById("tabPanelBai3");
 
 const state = {
   rows: [],
   index: 0,
+  pingRows: [],
+  pingIndex: 0,
+  bai2Rows: [],
+  bai2Index: 0,
+  bai3Rows: [],
+  bai3Index: 0,
   timer: null,
+  currentTab: "iperf",
 };
 
 const el = (id) => document.getElementById(id);
@@ -33,6 +54,12 @@ const randInt = (min, max) => Math.round(rand(min, max));
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function on(id, eventName, handler) {
+  const node = el(id);
+  if (!node) return;
+  node.addEventListener(eventName, handler);
 }
 
 function canvasToBlob(canvas) {
@@ -84,7 +111,7 @@ function normalizeRow(row) {
 
   const jitterMs = num(pickField(row, ["jitterMs", "jitter", "jitter_ms"], 0.299), 0.299);
 
-  const clientPort = int(pickField(row, ["clientPort", "client_port", "srcPort"], randInt(50000, 59999)));
+  const clientPort = int(pickField(row, ["clientPort", "client_port", "srcPort"], 52950));
   const lostDatagrams = int(pickField(row, ["lostDatagrams", "lost", "lostPackets"], 0));
   const totalDatagrams = int(pickField(row, ["totalDatagrams", "totalPackets", "datagrams"], 16892));
 
@@ -249,7 +276,7 @@ function randomRows() {
       jitterMs: jitter,
       durationSec,
       intervalSec,
-      clientPort: randInt(50000, 59999),
+      clientPort: 52950,
       lostDatagrams: randInt(0, 3),
       totalDatagrams: randInt(16600, 17150),
     });
@@ -282,23 +309,391 @@ function loadSample() {
   renderCurrent();
 }
 
-async function copyTerminalImage() {
-  if (!state.rows.length) return;
+function setActiveTab(tabName) {
+  const active = ["iperf", "ping", "bai2", "bai3"].includes(tabName) ? tabName : "iperf";
+  const isIperf = active === "iperf";
+  const isPing = active === "ping";
+  const isBai2 = active === "bai2";
+  const isBai3 = active === "bai3";
 
-  btnCopyImage.disabled = true;
-  const oldLabel = btnCopyImage.textContent;
-  btnCopyImage.textContent = "Đang copy...";
+  state.currentTab = active;
+
+  if (tabBtnIperf) {
+    tabBtnIperf.classList.toggle("active", isIperf);
+    tabBtnIperf.setAttribute("aria-selected", String(isIperf));
+  }
+  if (tabBtnPing) {
+    tabBtnPing.classList.toggle("active", isPing);
+    tabBtnPing.setAttribute("aria-selected", String(isPing));
+  }
+  if (tabBtnBai2) {
+    tabBtnBai2.classList.toggle("active", isBai2);
+    tabBtnBai2.setAttribute("aria-selected", String(isBai2));
+  }
+  if (tabBtnBai3) {
+    tabBtnBai3.classList.toggle("active", isBai3);
+    tabBtnBai3.setAttribute("aria-selected", String(isBai3));
+  }
+
+  if (tabPanelIperf) {
+    tabPanelIperf.classList.toggle("hidden", !isIperf);
+  }
+  if (tabPanelPing) {
+    tabPanelPing.classList.toggle("hidden", !isPing);
+  }
+  if (tabPanelBai2) {
+    tabPanelBai2.classList.toggle("hidden", !isBai2);
+  }
+  if (tabPanelBai3) {
+    tabPanelBai3.classList.toggle("hidden", !isBai3);
+  }
+
+  if (!isIperf) {
+    stopPlay();
+  }
+}
+
+function createPingRecord(config) {
+  const {
+    replyIp,
+    packets,
+    bytes,
+    ttl,
+    realMin,
+    realMax,
+    statsMin,
+    statsMax,
+    statsAverage,
+  } = config;
+
+  const lines = [];
+
+  for (let i = 0; i < packets; i += 1) {
+    const t = randInt(realMin, realMax);
+    lines.push(`Reply from ${replyIp}: bytes=${bytes} time=${t}ms TTL=${ttl}`);
+  }
+
+  lines.push("");
+  lines.push(`Ping statistics for ${replyIp}:`);
+  lines.push(`    Packets: Sent = ${packets}, Received = ${packets}, Lost = 0 (0% loss),`);
+  lines.push("Approximate round trip times in milli-seconds:");
+  lines.push(`    Minimum = ${statsMin}ms, Maximum = ${statsMax}ms, Average = ${statsAverage}ms`);
+
+  let html = escapeHtml(lines.join("\n"));
+  html = html.replaceAll(replyIp, `<span class=\"hl-hot\">${replyIp}</span>`);
+  html = html.replace(
+    `Minimum = ${statsMin}ms, Maximum = ${statsMax}ms, Average = ${statsAverage}ms`,
+    `Minimum = ${statsMin}ms, Maximum = <span class=\"hl-hot\">${statsMax}ms</span>, Average = <span class=\"hl-hot\">${statsAverage}ms</span>`
+  );
+
+  return {
+    html,
+    replyIp,
+    packets,
+    realMin,
+    realMax,
+  };
+}
+
+function renderPingCurrent() {
+  if (!state.pingRows.length) {
+    pingTerminalView.textContent = "Đang chờ dữ liệu...";
+    pingStatusText.textContent = "Chưa có dữ liệu ping.";
+    return;
+  }
+
+  const row = state.pingRows[state.pingIndex];
+  pingTerminalView.innerHTML = row.html;
+  pingStatusText.textContent = `Row ${state.pingIndex + 1}/${state.pingRows.length} | IP: ${row.replyIp} | Packets: ${row.packets} | Time range: ${row.realMin}-${row.realMax}ms`;
+}
+
+function renderPingOutput() {
+  const replyIp = (el("pingReplyIp").value || "10.119.249.213").trim();
+  const rowsCount = Math.max(1, int(el("pingRowsCount").value, 8));
+  const packets = Math.max(1, int(el("pingPackets").value, 1000));
+  const bytes = Math.max(1, int(el("pingBytes").value, 1500));
+  const ttl = Math.max(1, Math.min(255, int(el("pingTtl").value, 126)));
+
+  const timeMin = Math.max(0, int(el("pingTimeMin").value, 1));
+  const timeMax = Math.max(0, int(el("pingTimeMax").value, 2));
+  const realMin = Math.min(timeMin, timeMax);
+  const realMax = Math.max(timeMin, timeMax);
+
+  const statsMin = realMin;
+  const statsMax = Math.max(0, int(el("pingSummaryMax").value, 2));
+  const statsAverage = Math.max(0, int(el("pingSummaryAverage").value, 1));
+
+  state.pingRows = Array.from({ length: rowsCount }, () =>
+    createPingRecord({
+      replyIp,
+      packets,
+      bytes,
+      ttl,
+      realMin,
+      realMax,
+      statsMin,
+      statsMax,
+      statsAverage,
+    })
+  );
+  state.pingIndex = 0;
+  renderPingCurrent();
+}
+
+function createBai2Record(config) {
+  const {
+    targetIp,
+    localIp,
+    durationSec,
+    intervalSec,
+    transferMin,
+    transferMax,
+    bwMin,
+    bwMax,
+    senderTransfer,
+    senderBw,
+    receiverTransfer,
+    receiverBw,
+  } = config;
+
+  const loops = Math.max(1, Math.floor(durationSec / Math.max(intervalSec, 1)));
+  const localPort = 50664;
+  const lines = [];
+
+  lines.push(`C:\\iperf3>iperf3 -c ${targetIp}`);
+  lines.push(`Connecting to host ${targetIp}, port 5201`);
+  lines.push(`[  4] local ${localIp} port ${localPort} connected to ${targetIp} port 5201`);
+  lines.push(`[ ID] Interval           Transfer       Bandwidth`);
+
+  for (let i = 0; i < loops; i += 1) {
+    const start = fixed(i * intervalSec, 2).padStart(5, " ");
+    const end = fixed((i + 1) * intervalSec, 2).padStart(5, " ");
+    const transfer = fixed(rand(transferMin, transferMax), 1).padStart(4, " ");
+    const bw = fixed(rand(bwMin, bwMax), 0).padStart(4, " ");
+    lines.push(`[  4] ${start}-${end} sec   ${transfer} MBytes   ${bw} Mbits/sec`);
+  }
+
+  lines.push("------------------------------");
+  lines.push(`[ ID] Interval           Transfer       Bandwidth`);
+  lines.push(`[  4]   0.00-${fixed(durationSec, 2)} sec   ${fixed(senderTransfer, 0)} MBytes   ${fixed(senderBw, 0)} Mbits/sec    sender`);
+  lines.push(`[  4]   0.00-${fixed(durationSec, 2)} sec   ${fixed(receiverTransfer, 0)} MBytes   ${fixed(receiverBw, 0)} Mbits/sec    receiver`);
+  lines.push("");
+  lines.push("iperf Done.");
+  lines.push("");
+  lines.push("C:\\iperf3>");
+
+  let html = escapeHtml(lines.join("\n"));
+  html = html.replace(localIp, `<span class=\"hl-hot\">${localIp}</span>`);
+  html = html.replace(
+    `${fixed(senderTransfer, 0)} MBytes   ${fixed(senderBw, 0)} Mbits/sec    sender`,
+    `<span class=\"hl-hot\">${fixed(senderTransfer, 0)} MBytes   ${fixed(senderBw, 0)} Mbits/sec</span>    sender`
+  );
+  html = html.replace(
+    `${fixed(receiverTransfer, 0)} MBytes   ${fixed(receiverBw, 0)} Mbits/sec    receiver`,
+    `<span class=\"hl-hot\">${fixed(receiverTransfer, 0)} MBytes   ${fixed(receiverBw, 0)} Mbits/sec</span>    receiver`
+  );
+
+  return {
+    html,
+    targetIp,
+    localIp,
+    durationSec,
+    intervalSec,
+  };
+}
+
+function renderBai2Current() {
+  if (!state.bai2Rows.length) {
+    bai2TerminalView.textContent = "Đang chờ dữ liệu...";
+    bai2StatusText.textContent = "Chưa có dữ liệu Bài 2.";
+    return;
+  }
+
+  const row = state.bai2Rows[state.bai2Index];
+  bai2TerminalView.innerHTML = row.html;
+  bai2StatusText.textContent = `Row ${state.bai2Index + 1}/${state.bai2Rows.length} | Target: ${row.targetIp} | Local: ${row.localIp} | ${row.intervalSec}s/${row.durationSec}s`;
+}
+
+function renderBai2Output() {
+  const rowsCount = Math.max(1, int(el("bai2RowsCount").value, 8));
+  const targetIp = (el("bai2TargetIp").value || "10.88.0.5").trim();
+  const localIp = (el("bai2LocalIp").value || "192.168.4.251").trim();
+  const durationSec = Math.max(1, int(el("bai2DurationSec").value, 10));
+  const intervalSec = Math.max(1, int(el("bai2IntervalSec").value, 1));
+
+  const transferMin = num(el("bai2TransferMin").value, 36.8);
+  const transferMax = num(el("bai2TransferMax").value, 37.6);
+  const bwMin = num(el("bai2BwMin").value, 307);
+  const bwMax = num(el("bai2BwMax").value, 315);
+
+  const senderTransfer = num(el("bai2SenderTransfer").value, 373);
+  const senderBw = num(el("bai2SenderBw").value, 313);
+  const receiverTransfer = num(el("bai2ReceiverTransfer").value, 373);
+  const receiverBw = num(el("bai2ReceiverBw").value, 313);
+
+  state.bai2Rows = Array.from({ length: rowsCount }, () =>
+    createBai2Record({
+      targetIp,
+      localIp,
+      durationSec,
+      intervalSec,
+      transferMin,
+      transferMax,
+      bwMin,
+      bwMax,
+      senderTransfer,
+      senderBw,
+      receiverTransfer,
+      receiverBw,
+    })
+  );
+  state.bai2Index = 0;
+  renderBai2Current();
+}
+
+function createBai3Record(config) {
+  const {
+    targetIp,
+    localIp,
+    durationSec,
+    intervalSec,
+    transferMin,
+    transferMax,
+    bwMin,
+    bwMax,
+    dgMin,
+    dgMax,
+    summaryTransfer,
+    summaryBw,
+    summaryJitter,
+    lostDatagrams,
+    sentDatagrams,
+  } = config;
+
+  const loops = Math.max(1, Math.floor(durationSec / Math.max(intervalSec, 1)));
+  const localPort = 52950;
+  const lines = [];
+
+  lines.push(`C:\\iperf3>iperf3 -c ${targetIp} -u -t ${durationSec} -i ${intervalSec} -f mbits`);
+  lines.push(`Connecting to host ${targetIp}, port 5201`);
+  lines.push(`[  4] local ${localIp} port ${localPort} connected to ${targetIp} port 5201`);
+  lines.push(`[ ID] Interval           Transfer      Bandwidth      Total Datagrams`);
+
+  for (let i = 0; i < loops; i += 1) {
+    const start = fixed(i * intervalSec + (i === 0 ? 0 : 0.01), 2).padStart(5, " ");
+    const end = fixed((i + 1) * intervalSec + 0.01, 2).padStart(5, " ");
+    const transfer = fixed(rand(transferMin, transferMax), 2).padStart(5, " ");
+    const bw = fixed(rand(bwMin, bwMax), 2).padStart(5, " ");
+    const dg = String(randInt(dgMin, dgMax)).padStart(3, " ");
+    lines.push(`[  4] ${start}-${end} sec   ${transfer} MBytes   ${bw} Mbits/sec   ${dg}`);
+  }
+
+  const lostPct = fixed((Math.max(0, lostDatagrams) / Math.max(1, sentDatagrams)) * 100, 0);
+
+  lines.push("------------------------------");
+  lines.push(`[ ID] Interval           Transfer      Bandwidth      Jitter      Lost/Total Datagrams`);
+  lines.push(`[  4]   0.00-${fixed(durationSec + 0.01, 2)} sec   ${fixed(summaryTransfer, 2)} MBytes   ${fixed(summaryBw, 2)} Mbits/sec   ${fixed(summaryJitter, 3)} ms   ${Math.max(0, lostDatagrams)}/${Math.max(1, sentDatagrams)} (${lostPct}%)`);
+  lines.push(`[  4] Sent ${Math.max(1, sentDatagrams)} datagrams`);
+  lines.push("");
+  lines.push("iperf Done.");
+
+  let html = escapeHtml(lines.join("\n"));
+  html = html.replace(localIp, `<span class=\"hl-hot\">${localIp}</span>`);
+  html = html.replace(
+    `${fixed(summaryTransfer, 2)} MBytes   ${fixed(summaryBw, 2)} Mbits/sec   ${fixed(summaryJitter, 3)} ms`,
+    `<span class=\"hl-hot\">${fixed(summaryTransfer, 2)} MBytes   ${fixed(summaryBw, 2)} Mbits/sec   ${fixed(summaryJitter, 3)} ms</span>`
+  );
+
+  return {
+    html,
+    targetIp,
+    localIp,
+    durationSec,
+    intervalSec,
+  };
+}
+
+function renderBai3Current() {
+  if (!state.bai3Rows.length) {
+    bai3TerminalView.textContent = "Đang chờ dữ liệu...";
+    bai3StatusText.textContent = "Chưa có dữ liệu Bài 3.";
+    return;
+  }
+
+  const row = state.bai3Rows[state.bai3Index];
+  bai3TerminalView.innerHTML = row.html;
+  bai3StatusText.textContent = `Row ${state.bai3Index + 1}/${state.bai3Rows.length} | Target: ${row.targetIp} | Local: ${row.localIp} | ${row.intervalSec}s/${row.durationSec}s`;
+}
+
+function renderBai3Output() {
+  const rowsCount = Math.max(1, int(el("bai3RowsCount").value, 8));
+  const targetIp = (el("bai3TargetIp").value || "10.88.0.5").trim();
+  const localIp = (el("bai3LocalIp").value || "192.168.4.251").trim();
+  const durationSec = Math.max(1, int(el("bai3DurationSec").value, 60));
+  const intervalSec = Math.max(1, int(el("bai3IntervalSec").value, 10));
+
+  const transferMin = num(el("bai3TransferMin").value, 1.23);
+  const transferMax = num(el("bai3TransferMax").value, 1.26);
+  const bwMin = num(el("bai3BwMin").value, 1.04);
+  const bwMax = num(el("bai3BwMax").value, 1.06);
+  const dgMin = Math.max(1, int(el("bai3DgMin").value, 158));
+  const dgMax = Math.max(1, int(el("bai3DgMax").value, 162));
+
+  const summaryTransfer = num(el("bai3SummaryTransfer").value, 7.50);
+  const summaryBw = num(el("bai3SummaryBw").value, 1.05);
+  const summaryJitter = num(el("bai3SummaryJitter").value, 0.399);
+  const lostDatagrams = Math.max(0, int(el("bai3LostDatagrams").value, 0));
+  const sentDatagrams = Math.max(1, int(el("bai3SentDatagrams").value, 959));
+
+  state.bai3Rows = Array.from({ length: rowsCount }, () =>
+    createBai3Record({
+      targetIp,
+      localIp,
+      durationSec,
+      intervalSec,
+      transferMin,
+      transferMax,
+      bwMin,
+      bwMax,
+      dgMin,
+      dgMax,
+      summaryTransfer,
+      summaryBw,
+      summaryJitter,
+      lostDatagrams,
+      sentDatagrams,
+    })
+  );
+  state.bai3Index = 0;
+  renderBai3Current();
+}
+
+async function copyTerminalImage(buttonEl) {
+  if (!buttonEl) return;
+
+  const targetId = buttonEl.dataset.copyTarget;
+  const targetNode = targetId ? document.getElementById(targetId) : null;
+  if (!targetNode) return;
+
+  const plainText = (targetNode.innerText || targetNode.textContent || "").trim();
+  if (!plainText) return;
+
+  buttonEl.disabled = true;
+  const oldLabel = buttonEl.textContent;
+  buttonEl.textContent = "Đang copy...";
+
+  const width = Math.max(320, Math.round(targetNode.getBoundingClientRect().width || targetNode.clientWidth || 640));
 
   const captureNode = document.createElement("pre");
   captureNode.className = "terminal terminal-capture";
   captureNode.style.position = "fixed";
   captureNode.style.left = "-10000px";
   captureNode.style.top = "0";
-  captureNode.style.width = `${terminalView.clientWidth}px`;
+  captureNode.style.width = `${width}px`;
   captureNode.style.maxHeight = "none";
   captureNode.style.height = "auto";
   captureNode.style.overflow = "hidden";
-  captureNode.textContent = terminalView.textContent;
+  captureNode.textContent = plainText;
   document.body.appendChild(captureNode);
 
   try {
@@ -326,43 +721,96 @@ async function copyTerminalImage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `iperf-row-${state.index + 1}.png`;
+      const filePrefix = buttonEl.dataset.copyName || "terminal";
+      a.download = `${filePrefix}-${Date.now()}.png`;
       a.click();
       URL.revokeObjectURL(url);
     }
 
-    btnCopyImage.textContent = copied ? "Copied" : "Đã tải PNG";
+    buttonEl.textContent = copied ? "Copied" : "Đã tải PNG";
     await sleep(1200);
   } catch (err) {
     console.error(err);
-    btnCopyImage.textContent = "Copy lỗi";
+    buttonEl.textContent = "Copy lỗi";
     await sleep(1200);
   } finally {
     captureNode.remove();
-    btnCopyImage.disabled = false;
-    btnCopyImage.textContent = oldLabel;
+    buttonEl.disabled = false;
+    buttonEl.textContent = oldLabel;
   }
 }
 
-el("btnGenerate").addEventListener("click", randomRows);
-el("btnSample").addEventListener("click", loadSample);
-el("btnPrev").addEventListener("click", () => {
+on("btnGenerate", "click", randomRows);
+on("btnSample", "click", loadSample);
+on("btnGeneratePing", "click", renderPingOutput);
+on("btnGenerateBai2", "click", renderBai2Output);
+on("btnGenerateBai3", "click", renderBai3Output);
+on("btnPingPrev", "click", () => {
+  if (!state.pingRows.length) return;
+  state.pingIndex = (state.pingIndex - 1 + state.pingRows.length) % state.pingRows.length;
+  renderPingCurrent();
+});
+on("btnPingNext", "click", () => {
+  if (!state.pingRows.length) return;
+  state.pingIndex = (state.pingIndex + 1) % state.pingRows.length;
+  renderPingCurrent();
+});
+on("btnBai2Prev", "click", () => {
+  if (!state.bai2Rows.length) return;
+  state.bai2Index = (state.bai2Index - 1 + state.bai2Rows.length) % state.bai2Rows.length;
+  renderBai2Current();
+});
+on("btnBai2Next", "click", () => {
+  if (!state.bai2Rows.length) return;
+  state.bai2Index = (state.bai2Index + 1) % state.bai2Rows.length;
+  renderBai2Current();
+});
+on("btnBai3Prev", "click", () => {
+  if (!state.bai3Rows.length) return;
+  state.bai3Index = (state.bai3Index - 1 + state.bai3Rows.length) % state.bai3Rows.length;
+  renderBai3Current();
+});
+on("btnBai3Next", "click", () => {
+  if (!state.bai3Rows.length) return;
+  state.bai3Index = (state.bai3Index + 1) % state.bai3Rows.length;
+  renderBai3Current();
+});
+on("btnPrev", "click", () => {
   if (!state.rows.length) return;
   stopPlay();
   state.index = (state.index - 1 + state.rows.length) % state.rows.length;
   renderCurrent();
 });
-el("btnNext").addEventListener("click", () => {
+on("btnNext", "click", () => {
   if (!state.rows.length) return;
   stopPlay();
   state.index = (state.index + 1) % state.rows.length;
   renderCurrent();
 });
-el("btnPlay").addEventListener("click", playRows);
-el("btnStop").addEventListener("click", stopPlay);
-btnCopyImage.addEventListener("click", copyTerminalImage);
+on("btnPlay", "click", playRows);
+on("btnStop", "click", stopPlay);
+document.querySelectorAll(".js-copy-image").forEach((buttonEl) => {
+  buttonEl.addEventListener("click", () => copyTerminalImage(buttonEl));
+});
 
-excelFile.addEventListener("change", async (e) => {
+if (tabBtnIperf) {
+  tabBtnIperf.addEventListener("click", () => setActiveTab("iperf"));
+}
+
+if (tabBtnPing) {
+  tabBtnPing.addEventListener("click", () => setActiveTab("ping"));
+}
+
+if (tabBtnBai2) {
+  tabBtnBai2.addEventListener("click", () => setActiveTab("bai2"));
+}
+
+if (tabBtnBai3) {
+  tabBtnBai3.addEventListener("click", () => setActiveTab("bai3"));
+}
+
+if (excelFile) {
+  excelFile.addEventListener("change", async (e) => {
   stopPlay();
   const [file] = e.target.files || [];
   if (!file) return;
@@ -372,6 +820,11 @@ excelFile.addEventListener("change", async (e) => {
     console.error(err);
     alert("Không đọc được file Excel. Vui lòng kiểm tra định dạng/cột dữ liệu.");
   }
-});
+  });
+}
 
 loadSample();
+renderPingOutput();
+renderBai2Output();
+renderBai3Output();
+setActiveTab("iperf");
