@@ -1,4 +1,7 @@
 const excelFile = document.getElementById("excelFile");
+const pingExcelFile = document.getElementById("pingExcelFile");
+const bai2ExcelFile = document.getElementById("bai2ExcelFile");
+const bai3ExcelFile = document.getElementById("bai3ExcelFile");
 const terminalView = document.getElementById("terminalView");
 const statusText = document.getElementById("statusText");
 const dataTable = document.getElementById("dataTable");
@@ -288,15 +291,18 @@ function randomRows() {
 }
 
 async function parseExcel(file) {
+  const rows = await readWorkbookRows(file);
+  state.rows = rows.map(normalizeRow);
+  state.index = 0;
+  renderCurrent();
+}
+
+async function readWorkbookRows(file) {
   const arrayBuffer = await file.arrayBuffer();
   const workbook = XLSX.read(arrayBuffer, { type: "array" });
   const sheetName = workbook.SheetNames[0];
   const sheet = workbook.Sheets[sheetName];
-  const json = XLSX.utils.sheet_to_json(sheet, { defval: "" });
-
-  state.rows = json.map(normalizeRow);
-  state.index = 0;
-  renderCurrent();
+  return XLSX.utils.sheet_to_json(sheet, { defval: "" });
 }
 
 function loadSample() {
@@ -440,6 +446,38 @@ function renderPingOutput() {
   renderPingCurrent();
 }
 
+function normalizePingImportRow(row) {
+  const replyIp = String(pickField(row, ["replyIp", "targetIp", "ip", "ipreply"], "10.88.0.5"));
+  const packets = Math.max(1, int(pickField(row, ["packets", "packet", "count"], 10)));
+  const bytes = Math.max(1, int(pickField(row, ["bytes", "size"], 1500)));
+  const ttl = Math.max(1, Math.min(255, int(pickField(row, ["ttl"], 126))));
+  const timeMinRaw = Math.max(0, int(pickField(row, ["timeMin", "minTime"], 1)));
+  const timeMaxRaw = Math.max(0, int(pickField(row, ["timeMax", "maxTime"], 2)));
+  const timeMin = Math.min(timeMinRaw, timeMaxRaw);
+  const timeMax = Math.max(timeMinRaw, timeMaxRaw);
+  const summaryMax = Math.max(0, int(pickField(row, ["summaryMax", "maxSummary", "maximum"], 2)));
+  const summaryAverage = Math.max(0, int(pickField(row, ["summaryAverage", "avg", "average"], 1)));
+
+  return {
+    replyIp,
+    packets,
+    bytes,
+    ttl,
+    realMin: timeMin,
+    realMax: timeMax,
+    statsMin: timeMin,
+    statsMax: summaryMax,
+    statsAverage: summaryAverage,
+  };
+}
+
+async function parsePingExcel(file) {
+  const rows = await readWorkbookRows(file);
+  state.pingRows = rows.map((row) => createPingRecord(normalizePingImportRow(row)));
+  state.pingIndex = 0;
+  renderPingCurrent();
+}
+
 function createBai2Record(config) {
   const {
     targetIp,
@@ -547,6 +585,30 @@ function renderBai2Output() {
       receiverBw,
     })
   );
+  state.bai2Index = 0;
+  renderBai2Current();
+}
+
+function normalizeBai2ImportRow(row) {
+  return {
+    targetIp: String(pickField(row, ["targetIp", "serverIp", "ip"], "10.88.0.5")),
+    localIp: String(pickField(row, ["localIp", "clientIp", "local"], "192.168.4.251")),
+    durationSec: Math.max(1, int(pickField(row, ["durationSec", "duration"], 10))),
+    intervalSec: Math.max(1, int(pickField(row, ["intervalSec", "interval"], 1))),
+    transferMin: num(pickField(row, ["transferMin", "transfer_min"], 36.8)),
+    transferMax: num(pickField(row, ["transferMax", "transfer_max"], 37.6)),
+    bwMin: num(pickField(row, ["bwMin", "bandwidthMin"], 307)),
+    bwMax: num(pickField(row, ["bwMax", "bandwidthMax"], 315)),
+    senderTransfer: num(pickField(row, ["senderTransfer", "summarySenderTransfer"], 373)),
+    senderBw: num(pickField(row, ["senderBw", "summarySenderBw"], 313)),
+    receiverTransfer: num(pickField(row, ["receiverTransfer", "summaryReceiverTransfer"], 373)),
+    receiverBw: num(pickField(row, ["receiverBw", "summaryReceiverBw"], 313)),
+  };
+}
+
+async function parseBai2Excel(file) {
+  const rows = await readWorkbookRows(file);
+  state.bai2Rows = rows.map((row) => createBai2Record(normalizeBai2ImportRow(row)));
   state.bai2Index = 0;
   renderBai2Current();
 }
@@ -664,6 +726,33 @@ function renderBai3Output() {
       sentDatagrams,
     })
   );
+  state.bai3Index = 0;
+  renderBai3Current();
+}
+
+function normalizeBai3ImportRow(row) {
+  return {
+    targetIp: String(pickField(row, ["targetIp", "serverIp", "ip"], "10.88.0.5")),
+    localIp: String(pickField(row, ["localIp", "clientIp", "local"], "192.168.4.251")),
+    durationSec: Math.max(1, int(pickField(row, ["durationSec", "duration"], 60))),
+    intervalSec: Math.max(1, int(pickField(row, ["intervalSec", "interval"], 10))),
+    transferMin: num(pickField(row, ["transferMin", "transfer_min"], 1.23)),
+    transferMax: num(pickField(row, ["transferMax", "transfer_max"], 1.26)),
+    bwMin: num(pickField(row, ["bwMin", "bandwidthMin"], 1.04)),
+    bwMax: num(pickField(row, ["bwMax", "bandwidthMax"], 1.06)),
+    dgMin: Math.max(1, int(pickField(row, ["dgMin", "datagramsMin"], 158))),
+    dgMax: Math.max(1, int(pickField(row, ["dgMax", "datagramsMax"], 162))),
+    summaryTransfer: num(pickField(row, ["summaryTransfer", "transferSummary"], 7.5)),
+    summaryBw: num(pickField(row, ["summaryBw", "bandwidthSummary"], 1.05)),
+    summaryJitter: num(pickField(row, ["summaryJitter", "jitter"], 0.399)),
+    lostDatagrams: Math.max(0, int(pickField(row, ["lostDatagrams", "lost"], 0))),
+    sentDatagrams: Math.max(1, int(pickField(row, ["sentDatagrams", "sent"], 959))),
+  };
+}
+
+async function parseBai3Excel(file) {
+  const rows = await readWorkbookRows(file);
+  state.bai3Rows = rows.map((row) => createBai3Record(normalizeBai3ImportRow(row)));
   state.bai3Index = 0;
   renderBai3Current();
 }
@@ -811,15 +900,54 @@ if (tabBtnBai3) {
 
 if (excelFile) {
   excelFile.addEventListener("change", async (e) => {
-  stopPlay();
-  const [file] = e.target.files || [];
-  if (!file) return;
-  try {
-    await parseExcel(file);
-  } catch (err) {
-    console.error(err);
-    alert("Không đọc được file Excel. Vui lòng kiểm tra định dạng/cột dữ liệu.");
-  }
+    stopPlay();
+    const [file] = e.target.files || [];
+    if (!file) return;
+    try {
+      await parseExcel(file);
+    } catch (err) {
+      console.error(err);
+      alert("Không đọc được file Excel. Vui lòng kiểm tra định dạng/cột dữ liệu.");
+    }
+  });
+}
+
+if (pingExcelFile) {
+  pingExcelFile.addEventListener("change", async (e) => {
+    const [file] = e.target.files || [];
+    if (!file) return;
+    try {
+      await parsePingExcel(file);
+    } catch (err) {
+      console.error(err);
+      alert("Không đọc được file cho Bài 1. Vui lòng kiểm tra định dạng/cột dữ liệu.");
+    }
+  });
+}
+
+if (bai2ExcelFile) {
+  bai2ExcelFile.addEventListener("change", async (e) => {
+    const [file] = e.target.files || [];
+    if (!file) return;
+    try {
+      await parseBai2Excel(file);
+    } catch (err) {
+      console.error(err);
+      alert("Không đọc được file cho Bài 2. Vui lòng kiểm tra định dạng/cột dữ liệu.");
+    }
+  });
+}
+
+if (bai3ExcelFile) {
+  bai3ExcelFile.addEventListener("change", async (e) => {
+    const [file] = e.target.files || [];
+    if (!file) return;
+    try {
+      await parseBai3Excel(file);
+    } catch (err) {
+      console.error(err);
+      alert("Không đọc được file cho Bài 3. Vui lòng kiểm tra định dạng/cột dữ liệu.");
+    }
   });
 }
 

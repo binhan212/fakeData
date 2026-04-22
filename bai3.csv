@@ -1,0 +1,4 @@
+targetIp,localIp,durationSec,intervalSec,transferMin,transferMax,bwMin,bwMax,dgMin,dgMax,summaryTransfer,summaryBw,summaryJitter,lostDatagrams,sentDatagrams
+10.88.0.5,192.168.4.251,60,10,1.23,1.26,1.04,1.06,158,162,7.50,1.05,0.399,0,959
+10.88.0.9,192.168.4.180,60,10,1.20,1.24,1.00,1.04,150,158,7.22,1.02,0.412,1,940
+10.88.0.14,192.168.4.205,60,10,1.25,1.29,1.05,1.09,160,168,7.70,1.07,0.388,0,980

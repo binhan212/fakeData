@@ -1,0 +1,4 @@
+targetIp,localIp,durationSec,intervalSec,transferMin,transferMax,bwMin,bwMax,senderTransfer,senderBw,receiverTransfer,receiverBw
+10.88.0.5,192.168.4.251,10,1,36.8,37.6,307,315,373,313,373,313
+10.88.0.9,192.168.4.180,10,1,35.9,36.7,301,309,365,305,365,305
+10.88.0.14,192.168.4.205,10,1,37.1,37.9,309,317,378,314,378,314

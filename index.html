@@ -149,6 +149,12 @@
         <h2 class="section-title">Ping config theo ảnh</h2>
         <div class="space-y-3 mt-3">
           <div>
+            <label class="input-label">Import Excel (.xlsx, .xls, .csv)</label>
+            <input id="pingExcelFile" type="file" accept=".xlsx,.xls,.csv" class="w-full file-input" />
+            <p class="text-xs text-dim mt-1">Cột gợi ý: replyIp, packets, bytes, ttl, timeMin, timeMax, summaryMax, summaryAverage.</p>
+          </div>
+
+          <div>
             <label class="input-label">IP trả lời cố định</label>
             <input id="pingReplyIp" type="text" value="10.88.0.5" class="input" />
           </div>
@@ -215,6 +221,12 @@
       <aside class="panel p-4 md:p-5">
         <h2 class="section-title">Bài 2 theo ảnh iperf</h2>
         <div class="space-y-3 mt-3">
+          <div>
+            <label class="input-label">Import Excel (.xlsx, .xls, .csv)</label>
+            <input id="bai2ExcelFile" type="file" accept=".xlsx,.xls,.csv" class="w-full file-input" />
+            <p class="text-xs text-dim mt-1">Cột gợi ý: targetIp, localIp, durationSec, intervalSec, transferMin, transferMax, bwMin, bwMax, senderTransfer, senderBw, receiverTransfer, receiverBw.</p>
+          </div>
+
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="input-label">Số dòng</label>
@@ -299,6 +311,12 @@
       <aside class="panel p-4 md:p-5">
         <h2 class="section-title">Bài 3 theo ảnh iperf udp</h2>
         <div class="space-y-3 mt-3">
+          <div>
+            <label class="input-label">Import Excel (.xlsx, .xls, .csv)</label>
+            <input id="bai3ExcelFile" type="file" accept=".xlsx,.xls,.csv" class="w-full file-input" />
+            <p class="text-xs text-dim mt-1">Cột gợi ý: targetIp, localIp, durationSec, intervalSec, transferMin, transferMax, bwMin, bwMax, dgMin, dgMax, summaryTransfer, summaryBw, summaryJitter, lostDatagrams, sentDatagrams.</p>
+          </div>
+
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="input-label">Số dòng</label>
