@@ -513,8 +513,8 @@ function createBai2Record(config) {
 
   lines.push("------------------------------");
   lines.push(`[ ID] Interval           Transfer       Bandwidth`);
-  lines.push(`[  4]   0.00-${fixed(durationSec, 2)} sec   ${fixed(senderTransfer, 0)} MBytes   ${fixed(senderBw, 0)} Mbits/sec    sender`);
-  lines.push(`[  4]   0.00-${fixed(durationSec, 2)} sec   ${fixed(receiverTransfer, 0)} MBytes   ${fixed(receiverBw, 0)} Mbits/sec    receiver`);
+  lines.push(`[  4]   0.00-${fixed(durationSec, 2)} sec   ${fixed(senderTransfer, 3)} MBytes   ${fixed(senderBw, 3)} Mbits/sec    sender`);
+  lines.push(`[  4]   0.00-${fixed(durationSec, 2)} sec   ${fixed(receiverTransfer, 3)} MBytes   ${fixed(receiverBw, 3)} Mbits/sec    receiver`);
   lines.push("");
   lines.push("iperf Done.");
   lines.push("");
@@ -523,12 +523,12 @@ function createBai2Record(config) {
   let html = escapeHtml(lines.join("\n"));
   html = html.replace(localIp, `<span class=\"hl-hot\">${localIp}</span>`);
   html = html.replace(
-    `${fixed(senderTransfer, 0)} MBytes   ${fixed(senderBw, 0)} Mbits/sec    sender`,
-    `<span class=\"hl-hot\">${fixed(senderTransfer, 0)} MBytes   ${fixed(senderBw, 0)} Mbits/sec</span>    sender`
+    `${fixed(senderTransfer, 3)} MBytes   ${fixed(senderBw, 3)} Mbits/sec    sender`,
+    `<span class=\"hl-hot\">${fixed(senderTransfer, 3)} MBytes   ${fixed(senderBw, 3)} Mbits/sec</span>    sender`
   );
   html = html.replace(
-    `${fixed(receiverTransfer, 0)} MBytes   ${fixed(receiverBw, 0)} Mbits/sec    receiver`,
-    `<span class=\"hl-hot\">${fixed(receiverTransfer, 0)} MBytes   ${fixed(receiverBw, 0)} Mbits/sec</span>    receiver`
+    `${fixed(receiverTransfer, 3)} MBytes   ${fixed(receiverBw, 3)} Mbits/sec    receiver`,
+    `<span class=\"hl-hot\">${fixed(receiverTransfer, 3)} MBytes   ${fixed(receiverBw, 3)} Mbits/sec</span>    receiver`
   );
 
   return {
@@ -701,9 +701,12 @@ function renderBai3Output() {
   const dgMin = Math.max(1, int(el("bai3DgMin").value, 158));
   const dgMax = Math.max(1, int(el("bai3DgMax").value, 162));
 
-  const summaryTransfer = num(el("bai3SummaryTransfer").value, 7.50);
-  const summaryBw = num(el("bai3SummaryBw").value, 1.05);
-  const summaryJitter = num(el("bai3SummaryJitter").value, 0.399);
+  const summaryTransferMin = num(el("bai3SummaryTransferMin").value, 7.40);
+  const summaryTransferMax = num(el("bai3SummaryTransferMax").value, 7.60);
+  const summaryBwMin = num(el("bai3SummaryBwMin").value, 1.03);
+  const summaryBwMax = num(el("bai3SummaryBwMax").value, 1.07);
+  const summaryJitterMin = num(el("bai3SummaryJitterMin").value, 0.350);
+  const summaryJitterMax = num(el("bai3SummaryJitterMax").value, 0.450);
   const lostDatagrams = Math.max(0, int(el("bai3LostDatagrams").value, 0));
   const sentDatagrams = Math.max(1, int(el("bai3SentDatagrams").value, 959));
 
@@ -719,9 +722,9 @@ function renderBai3Output() {
       bwMax,
       dgMin,
       dgMax,
-      summaryTransfer,
-      summaryBw,
-      summaryJitter,
+      summaryTransfer: rand(summaryTransferMin, summaryTransferMax),
+      summaryBw: rand(summaryBwMin, summaryBwMax),
+      summaryJitter: rand(summaryJitterMin, summaryJitterMax),
       lostDatagrams,
       sentDatagrams,
     })
@@ -742,9 +745,9 @@ function normalizeBai3ImportRow(row) {
     bwMax: num(pickField(row, ["bwMax", "bandwidthMax"], 1.06)),
     dgMin: Math.max(1, int(pickField(row, ["dgMin", "datagramsMin"], 158))),
     dgMax: Math.max(1, int(pickField(row, ["dgMax", "datagramsMax"], 162))),
-    summaryTransfer: num(pickField(row, ["summaryTransfer", "transferSummary"], 7.5)),
-    summaryBw: num(pickField(row, ["summaryBw", "bandwidthSummary"], 1.05)),
-    summaryJitter: num(pickField(row, ["summaryJitter", "jitter"], 0.399)),
+    summaryTransfer: num(pickField(row, ["summaryTransfer", "transferSummary"], rand(7.40, 7.60))),
+    summaryBw: num(pickField(row, ["summaryBw", "bandwidthSummary"], rand(1.03, 1.07))),
+    summaryJitter: num(pickField(row, ["summaryJitter", "jitter"], rand(0.350, 0.450))),
     lostDatagrams: Math.max(0, int(pickField(row, ["lostDatagrams", "lost"], 0))),
     sentDatagrams: Math.max(1, int(pickField(row, ["sentDatagrams", "sent"], 959))),
   };

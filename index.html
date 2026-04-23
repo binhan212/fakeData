@@ -274,16 +274,16 @@
           <div>
             <label class="input-label">Summary sender (nhập tay)</label>
             <div class="grid grid-cols-2 gap-2">
-              <input id="bai2SenderTransfer" type="number" step="1" value="373" class="input" />
-              <input id="bai2SenderBw" type="number" step="1" value="313" class="input" />
+              <input id="bai2SenderTransfer" type="number" step="0.001" value="373.000" class="input" />
+              <input id="bai2SenderBw" type="number" step="0.001" value="313.000" class="input" />
             </div>
           </div>
 
           <div>
             <label class="input-label">Summary receiver (nhập tay)</label>
             <div class="grid grid-cols-2 gap-2">
-              <input id="bai2ReceiverTransfer" type="number" step="1" value="373" class="input" />
-              <input id="bai2ReceiverBw" type="number" step="1" value="313" class="input" />
+              <input id="bai2ReceiverTransfer" type="number" step="0.001" value="373.000" class="input" />
+              <input id="bai2ReceiverBw" type="number" step="0.001" value="313.000" class="input" />
             </div>
           </div>
 
@@ -370,11 +370,24 @@
               </div>
             </div>
             <div>
-              <label class="input-label">Summary Transfer/BW/Jitter (nhập tay)</label>
-              <div class="grid grid-cols-3 gap-2">
-                <input id="bai3SummaryTransfer" type="number" step="0.01" value="7.50" class="input" />
-                <input id="bai3SummaryBw" type="number" step="0.01" value="1.05" class="input" />
-                <input id="bai3SummaryJitter" type="number" step="0.001" value="0.399" class="input" />
+              <label class="input-label">Summary Transfer min-max (random)</label>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="bai3SummaryTransferMin" type="number" step="0.01" value="7.40" class="input" />
+                <input id="bai3SummaryTransferMax" type="number" step="0.01" value="7.60" class="input" />
+              </div>
+            </div>
+            <div>
+              <label class="input-label">Summary Bandwidth min-max (random)</label>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="bai3SummaryBwMin" type="number" step="0.01" value="1.03" class="input" />
+                <input id="bai3SummaryBwMax" type="number" step="0.01" value="1.07" class="input" />
+              </div>
+            </div>
+            <div>
+              <label class="input-label">Summary Jitter min-max (random)</label>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="bai3SummaryJitterMin" type="number" step="0.001" value="0.350" class="input" />
+                <input id="bai3SummaryJitterMax" type="number" step="0.001" value="0.450" class="input" />
               </div>
             </div>
           </div>
